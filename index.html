@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Школа: расписание, звонки, контакты</title>
+<meta name="claude:search" content="Школьное приложение: расписание уроков по классам и дням, расписание звонков с отсчётом до конца урока, контакты школы с кнопкой звонка. Каждый раздел — отдельная страница с нижним меню. Светлая и тёмная темы, похоже на электронный дневник.">
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--tx:#161a2e;--mu:#6b7189;--ac:#5b6cff;--ac2:#8a5bff;--ok:#1fb76a;--bd:#e3e6f2;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c32;--tx:#eef0ff;--mu:#9aa0c0;--bd:#262b4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c32;--tx:#eef0ff;--mu:#9aa0c0;--bd:#262b4a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(90px + env(safe-area-inset-bottom,0px))}
+main{max-width:560px;margin:0 auto}
+h1{font-size:26px;margin:8px 0 4px}h2{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
+.sub{color:var(--mu);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.hero{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;padding:18px}
+.hero b{font-size:20px;display:block;margin-bottom:2px}.hero span{opacity:.9}
+a.tile{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}
+.ic{font-size:28px;width:52px;height:52px;border-radius:14px;background:var(--bg);display:grid;place-items:center}
+.tile b{display:block}.tile small{color:var(--mu)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}.chip.today{box-shadow:0 0 0 2px var(--ok) inset}
+.row{display:flex;align-items:center;gap:12px}
+.num{flex:none;width:36px;height:36px;border-radius:11px;background:var(--bg);display:grid;place-items:center;font-weight:700;color:var(--ac)}
+.t{flex:1;min-width:0}.t b{display:block}.t small,.time{color:var(--mu);font-size:14px}
+.time{text-align:right;white-space:nowrap}
+.now{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}.now .num{background:var(--ok);color:#fff}
+.brk{text-align:center;color:var(--mu);font-size:13px;margin:-4px 0 6px}
+input.s{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin-bottom:14px}
+.ct a{display:inline-block;margin:8px 8px 0 0;padding:8px 14px;border-radius:12px;background:var(--bg);color:var(--ac);text-decoration:none;font-weight:600;font-size:14px}
+.empty{text-align:center;color:var(--mu);padding:30px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mu);font-size:11px;font-weight:600;padding:4px 0}
+nav a i{display:block;font-style:normal;font-size:22px}nav a.on{color:var(--ac)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+/* ===== ДАННЫЕ — замените на свои ===== */
+const SCHOOL="Школа №1";
+const CLASSES=["5А","5Б","6А","6Б","6В","7А","7Б","8А"];
+let DB=null;try{DB=JSON.parse(localStorage.getItem("db"))}catch(e){}
+let CFG=(DB&&DB.cfg)||{start:"08:30",len:40,breaks:[10,10,10,15,10,10]};
+const hm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function buildBells(){let t=(CFG.start||"08:30").split(":").map(Number),m=t[0]*60+t[1],r=[];for(let i=0;i<7;i++){r.push([i+1,hm(m),hm(m+CFG.len)]);m+=CFG.len+(CFG.breaks[i]||0)}return r}
+let BELLS=buildBells();
+const BASE=[
+[["Математика","21"],["Русский язык","14"],["Литература","14"],["История","32"],["Физкультура","Зал"]],
+[["Английский язык","25"],["Алгебра","21"],["Физика","40"],["География","33"],["Русский язык","14"],["Информатика","38"]],
+[["Биология","36"],["Математика","21"],["Литература","14"],["Английский язык","25"],["Музыка","11"]],
+[["Геометрия","21"],["Химия","41"],["История","32"],["Физкультура","Зал"],["Обществознание","32"],["ОБЖ","30"]],
+[["Русский язык","14"],["Математика","21"],["Физика","40"],["Технология","Мастерская"],["Классный час","14"]],
+[["Информатика","38"],["Английский язык","25"],["Факультатив","21"]]];
+let SCHEDULE={};
+CLASSES.forEach((c,i)=>{SCHEDULE[c]=BASE.map((d,j)=>d.map((_,k)=>d[(k+i*(j%2+1))%d.length]))});
+if(DB&&DB.sched)SCHEDULE=DB.sched;
+let CONTACTS=(DB&&DB.contacts)||[{g:"Классный руководитель",n:"Карцева Мария Александровна",r:"Классный руководитель 7А · учитель русского языка",p:"+7 908 126 47 21"}];
+
+/* ===== ПРИЛОЖЕНИЕ ===== */
+const $=s=>document.querySelector(s);
+const DAYS=["Пн","Вт","Ср","Чт","Пт","Сб"];
+const FULL=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const mins=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
+const now=()=>{const d=new Date();return{day:(d.getDay()+6)%7,m:d.getHours()*60+d.getMinutes()}};
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const TABS=[["home","🏠","Главная"],["schedule","📅","Уроки"],["bells","🔔","Звонки"],["contacts","👤","Контакты"]];
+let cls=store.get("cls","7А");if(!CLASSES.includes(cls))cls=CLASSES[0];
+let selDay=null;
+
+function status(){
+  const{day,m}=now();
+  if(day>5)return{t:"Сегодня выходной",s:"Отдыхайте 🙂",cur:null};
+  const B=BELLS.map(b=>[b[0],mins(b[1]),mins(b[2])]);
+  if(m<B[0][1])return{t:"Уроки ещё не начались",s:`1 урок в ${BELLS[0][1]} · через ${B[0][1]-m} мин`,cur:null};
+  for(let i=0;i<B.length;i++){
+    if(m>=B[i][1]&&m<B[i][2])return{t:`Идёт ${B[i][0]} урок`,s:`До конца ${B[i][2]-m} мин (до ${BELLS[i][2]})`,cur:B[i][0]};
+    if(B[i+1]&&m>=B[i][2]&&m<B[i+1][1])return{t:"Перемена",s:`${B[i+1][0]} урок через ${B[i+1][1]-m} мин`,cur:null};
+  }
+  return{t:"Уроки закончились",s:"Хорошего вечера!",cur:null};
+}
+const lessonsOf=(c,d)=>SCHEDULE[c][d]||[];
+
+function home(){
+  const st=status(),{day}=now(),L=lessonsOf(cls,day>5?0:day);
+  $("#app").innerHTML=`<h1>${SCHOOL}</h1><p class="sub">${FULL[day]} · ${cls} класс</p>
+  <div class="card hero"><b>${st.t}</b><span>${st.s}</span></div>
+  <h2>Разделы</h2>
+  <a class="card tile" href="#schedule"><div class="ic">📅</div><div><b>Расписание</b><small>${L.length} уроков ${day>5?"в понедельник":"сегодня"}</small></div></a>
+  <a class="card tile" href="#bells"><div class="ic">🔔</div><div><b>Звонки</b><small>${BELLS[0][1]}–${BELLS[BELLS.length-1][2]}</small></div></a>
+  <a class="card tile" href="#contacts"><div class="ic">👤</div><div><b>Контакты</b><small>Контактов: ${CONTACTS.length}</small></div></a><p class="sub" style="text-align:center;margin-top:24px"><a href="#admin" style="color:var(--mu);font-size:13px">⚙ Админ</a></p>`;
+}
+
+function schedule(){
+  const n=now();if(selDay===null)selDay=n.day>5?0:n.day;
+  const cur=n.day==selDay?status().cur:null;
+  $("#app").innerHTML=`<h1>Расписание</h1><p class="sub">${FULL[selDay]}</p>
+  <div class="chips">${CLASSES.map(x=>`<button class="chip ${x==cls?"on":""}" data-c="${x}">${x}</button>`).join("")}</div>
+  <div class="chips">${DAYS.map((x,i)=>`<button class="chip ${i==selDay?"on":""} ${i==n.day?"today":""}" data-d="${i}">${x}</button>`).join("")}</div>
+  ${lessonsOf(cls,selDay).map((l,i)=>`<div class="card row ${cur==i+1?"now":""}"><div class="num">${i+1}</div><div class="t"><b>${l[0]}</b><small>${l[1]?(l[1]=="а/з"?"актовый зал":"каб. "+l[1]):""}</small></div><div class="time">${BELLS[i][1]}<br>${BELLS[i][2]}</div></div>`).join("")||'<div class="empty">Уроков нет</div>'}`;
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;store.set("cls",cls);schedule()});
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{selDay=+b.dataset.d;schedule()});
+}
+
+function bells(){
+  const st=status();
+  $("#app").innerHTML=`<h1>Звонки</h1><p class="sub">${st.t} · ${st.s}</p>`+BELLS.map((b,i)=>{
+    const br=BELLS[i+1]?mins(BELLS[i+1][1])-mins(b[2]):0;
+    return `<div class="card row ${st.cur==b[0]?"now":""}"><div class="num">${b[0]}</div><div class="t"><b>${b[1]} – ${b[2]}</b><small>${mins(b[2])-mins(b[1])} минут</small></div></div>`+(br?`<div class="brk">перемена ${br} мин</div>`:"");
+  }).join("");
+}
+
+function contacts(){
+  const draw=q=>{
+    const list=CONTACTS.filter(x=>(x.n+x.r+x.g).toLowerCase().includes(q.toLowerCase()));
+    const gs=[...new Set(list.map(x=>x.g))];
+    $("#res").innerHTML=gs.map(g=>`<h2>${g}</h2>`+list.filter(x=>x.g==g).map(x=>`<div class="card ct"><b>${x.n}</b><br><small style="color:var(--mu)">${x.r}</small><br>${x.p?`<a href="tel:${x.p.replace(/[^+\d]/g,"")}">📞 ${x.p}</a>`:""}${x.e?`<a href="mailto:${x.e}">✉️ Написать</a>`:""}</div>`).join("")).join("")||'<div class="empty">Ничего не найдено</div>';
+  };
+  $("#app").innerHTML='<h1>Контакты</h1><p class="sub">Нажмите, чтобы позвонить</p><input class="s" id="q" type="search" placeholder="Поиск по имени или должности"><div id="res"></div>';
+  $("#q").oninput=e=>draw(e.target.value);draw("");
+}
+
+
+let ADM=false;
+function saveDB(){try{localStorage.setItem("db",JSON.stringify({cfg:CFG,contacts:CONTACTS,sched:SCHEDULE}))}catch(e){}BELLS=buildBells()}
+function admin(){
+  if(!ADM){
+    $("#app").innerHTML='<h1>Админ-панель</h1><p class="sub">Введите пароль</p><input class="s" id="pw" type="password" inputmode="numeric" placeholder="Пароль"><button class="chip on" id="go">Войти</button><p class="sub" id="er"></p>';
+    $("#go").onclick=()=>{if($("#pw").value=="148867"){ADM=true;admin()}else $("#er").textContent="Неверный пароль"};
+    return}
+  const opt=a=>a.map(x=>`<option>${x}</option>`).join("");
+  $("#app").innerHTML=`<h1>Админ-панель</h1><p class="sub">Изменения сохраняются на этом устройстве</p>
+  <h2>Звонки</h2><div class="card">
+  <label>Начало 1 урока<input class="s" id="a_st" type="time" value="${CFG.start}"></label>
+  <label>Длина урока, мин<input class="s" id="a_ln" type="number" value="${CFG.len}"></label>
+  <label>Перемены после уроков 1–6, мин (через запятую)<input class="s" id="a_br" value="${CFG.breaks.join(",")}"></label>
+  <button class="chip on" id="a_sb">Сохранить звонки</button></div>
+  <h2>Расписание</h2><div class="card">
+  <select class="s" id="a_c">${opt(CLASSES)}</select>
+  <select class="s" id="a_d">${DAYS.map((x,i)=>`<option value="${i}">${FULL[i]}</option>`).join("")}</select>
+  <textarea class="s" id="a_t" rows="8" placeholder="Предмет | кабинет — по строке на урок"></textarea>
+  <button class="chip on" id="a_ss">Сохранить день</button></div>
+  <h2>Контакты</h2>
+  ${CONTACTS.map((x,i)=>`<div class="card row"><div class="t"><b>${x.n}</b><small>${x.r} · ${x.p||""}</small></div><button class="chip" data-del="${i}">Удалить</button></div>`).join("")}
+  <div class="card"><input class="s" id="k_n" placeholder="ФИО"><input class="s" id="k_r" placeholder="Должность"><input class="s" id="k_p" type="tel" placeholder="Телефон"><input class="s" id="k_e" type="email" placeholder="E-mail (необязательно)"><input class="s" id="k_g" placeholder="Группа (например, Администрация)">
+  <button class="chip on" id="k_add">Добавить контакт</button></div>
+  <h2>Сброс</h2><button class="chip" id="a_rs">Вернуть стандартные данные</button>`;
+  const load=()=>{$("#a_t").value=(SCHEDULE[$("#a_c").value][+$("#a_d").value]||[]).map(l=>l[0]+" | "+l[1]).join("\n")};
+  $("#a_c").value=cls;$("#a_d").value=String(now().day>5?0:now().day);load();
+  $("#a_c").onchange=$("#a_d").onchange=load;
+  $("#a_sb").onclick=()=>{CFG={start:$("#a_st").value||"08:30",len:+$("#a_ln").value||40,breaks:$("#a_br").value.split(",").map(x=>+x.trim()||0)};saveDB();alert_("Звонки сохранены")};
+  $("#a_ss").onclick=()=>{SCHEDULE[$("#a_c").value][+$("#a_d").value]=$("#a_t").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split("|");return[p[0].trim(),(p[1]||"").trim()]});saveDB();alert_("День сохранён")};
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{CONTACTS.splice(+b.dataset.del,1);saveDB();admin()});
+  $("#k_add").onclick=()=>{const n=$("#k_n").value.trim();if(!n)return;CONTACTS.push({g:$("#k_g").value.trim()||"Контакты",n,r:$("#k_r").value.trim(),p:$("#k_p").value.trim(),e:$("#k_e").value.trim()});saveDB();admin()};
+  $("#a_rs").onclick=()=>{try{localStorage.removeItem("db")}catch(e){}location.reload()};
+}
+function alert_(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;top:calc(20px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:12px;z-index:9";document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+const PAGES={home,schedule,bells,contacts,admin};
+const cur=()=>PAGES[location.hash.slice(1)]?location.hash.slice(1):"home";
+function render(){
+  const p=cur();
+  $("#nav").innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${t[0]==p?"on":""}"><i>${t[1]}</i>${t[2]}</a>`).join("");
+  PAGES[p]();
+}
+addEventListener("hashchange",()=>{window.scrollTo(0,0);render()});
+setInterval(()=>{if(!document.hidden&&["home","schedule","bells"].includes(cur()))render()},30000);
+render();
+</script>
+</body>
+</html>
