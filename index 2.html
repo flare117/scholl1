@@ -1,0 +1,84 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7"><title>Школьное расписание</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--blue:#007aff;--sep:rgba(60,60,67,.14);--glass:rgba(246,246,248,.78);--seg:rgba(118,118,128,.12);--ok:#34c759;--bad:#ff3b30}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--ink:#f5f5f7;--mut:#98989d;--blue:#0a84ff;--sep:rgba(84,84,88,.5);--glass:rgba(28,28,30,.78);--seg:rgba(118,118,128,.24)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+aside{display:none}
+main{flex:1;max-width:680px;width:100%;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 100px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:6px 4px 14px}
+.seg{display:flex;gap:2px;background:var(--seg);border-radius:9px;padding:2px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1;border:0;background:none;color:var(--ink);padding:6px 12px;border-radius:7px;font:inherit;font-weight:500;white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04)}
+.list{background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:14px;box-shadow:0 0 0 .5px var(--sep)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:54px;right:0;height:.5px;background:var(--sep)}
+.n{width:28px;height:28px;border-radius:50%;background:var(--seg);display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--mut);flex:none}
+.t{flex:1;min-width:0}.t b{font-weight:600;display:block}.t small{color:var(--mut);font-size:13px}
+.room{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
+.row.now{background:color-mix(in srgb,var(--blue) 10%,var(--card))}.row.now .n{background:var(--blue);color:#fff}
+.empty{padding:28px 16px;text-align:center;color:var(--mut)}
+.row a{color:var(--blue);text-decoration:none;font-weight:500}
+label{display:block;color:var(--mut);font-size:13px;margin:14px 6px 6px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:10px;padding:10px 12px;box-shadow:0 0 0 .5px var(--sep);outline:none}
+input:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+.btn{border:0;background:var(--blue);color:#fff;font:inherit;font-weight:600;padding:10px 18px;border-radius:9px;cursor:pointer;margin-top:14px}
+.btn:disabled{opacity:.5}.msg{margin:12px 6px;color:var(--mut);font-size:13px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);font-size:11px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav a svg,aside a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--blue)}
+@media(min-width:860px){
+ body{background:linear-gradient(135deg,#c9d6ff,#e2e2e2);padding:32px;min-height:100vh}
+ @media(prefers-color-scheme:dark){body{background:linear-gradient(135deg,#232a44,#111)}}
+ .app{max-width:980px;margin:auto;min-height:640px;border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 22px 70px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.3)}
+ aside{display:block;width:210px;flex:none;background:var(--glass);backdrop-filter:blur(30px);border-right:.5px solid var(--sep);padding:16px 10px}
+ .dots{display:flex;gap:8px;padding:0 6px 22px}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+ aside a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-weight:500;margin-bottom:2px}
+ aside a svg{width:18px;height:18px;stroke:var(--blue)}aside a.on{background:rgba(120,120,128,.2)}
+ nav{display:none}main{padding:28px 28px 40px;margin:0}
+}
+</style></head><body><div class="app">
+<aside><div class="dots"><i></i><i></i><i></i></div><div id="side"></div></aside>
+<main id="app"></main></div><nav id="tabs"></nav>
+<script src="data.js"></script>
+<script>
+let D=window.DATA,pass="",auth=false,sync=false;
+const CL=["5А","5Б","6А","6Б","6В","7А","7Б","8А"],DAYS=["Понедельник","Вторник","Среда","Четверг","Пятница"];
+let day=DAYS[Math.min(Math.max(new Date().getDay()-1,0),4)],cls="7А";
+try{cls=localStorage.getItem("cls")||cls}catch(e){}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hm=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const I={schedule:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',bells:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',contacts:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>'};
+const NAME={schedule:"Уроки",bells:"Звонки",contacts:"Контакты",admin:"Админ"};
+const bells=()=>{let[h,m]=D.start.split(":").map(Number),t=h*60+m;return[...Array(7)].map((_,i)=>{const br=i==6?0:i==3?15:10,r={a:t,b:t+40,br};t+=40+br;return r})};
+const lessons=()=>((D.days[day]||{})[cls]||"").split(";").map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)\s+(\S*\d\S*|[а-я]\/[а-я0-9]+)$/i);return m?[m[1],m[2]]:[x,""]});
+const seg=(list,cur,k)=>`<div class="seg">${list.map(v=>`<button data-${k}="${v}" class="${v==cur?"on":""}">${v}</button>`).join("")}</div>`;
+const nowMin=()=>{const n=new Date();return[DAYS[n.getDay()-1],n.getHours()*60+n.getMinutes()]};
+const pages={
+schedule(){const B=bells(),L=lessons(),[td,m]=nowMin();return`<h1>Расписание ${cls}</h1>${seg(CL,cls,"c")}${seg(DAYS,day,"d")}`+(L.length?`<div class="list">${L.map(([s,r],i)=>`<div class="row ${td==day&&B[i]&&m>=B[i].a&&m<B[i].b?"now":""}"><span class="n">${i+1}</span><span class="t"><b>${esc(s)}</b><small>${B[i]?hm(B[i].a)+" – "+hm(B[i].b):""}</small></span><span class="room">${esc(r)}</span></div>`).join("")}</div>`:`<div class="list"><div class="empty">Расписание на этот день пока не добавлено</div></div>`)},
+bells(){const[td,m]=nowMin();return`<h1>Звонки</h1><div class="list">${bells().map((b,i)=>`<div class="row ${td&&m>=b.a&&m<b.b?"now":""}"><span class="n">${i+1}</span><span class="t"><b>${hm(b.a)} – ${hm(b.b)}</b><small>${b.br?"перемена "+b.br+" минут":"конец занятий"}</small></span></div>`).join("")}</div>`},
+contacts(){return`<h1>Контакты</h1>`+(D.contacts.length?D.contacts.map(([r,n,p])=>`<div class="list"><div class="row"><span class="t"><b>${esc(n)}</b><small>${esc(r)}</small></span><a href="tel:${esc(p.replace(/[^\d+]/g,""))}">${esc(p)}</a></div></div>`).join(""):`<div class="list"><div class="empty">Контакты пока не добавлены</div></div>`)},
+admin(){if(!auth)return`<h1>Админ-панель</h1><label>Пароль</label><input id="pw" type="password" inputmode="numeric" autocomplete="current-password"><button class="btn" id="login">Войти</button><div class="msg" id="msg"></div>`;
+return`<h1>Админ-панель</h1>${seg(CL,cls,"c")}${seg(DAYS,day,"d")}<label>Уроки ${cls}, ${day.toLowerCase()}: по одному на строку, в конце кабинет</label><textarea id="les">${esc((((D.days[day]||{})[cls])||"").split(";").join("\n"))}</textarea>
+<label>Начало первого урока</label><input id="st" type="time" value="${D.start}">
+<label>Контакты: должность | имя | телефон</label><textarea id="con">${esc(D.contacts.map(c=>c.join(" | ")).join("\n"))}</textarea>
+<button class="btn" id="save">Сохранить для всех</button><div class="msg" id="msg">Изменения сразу увидят все, кто откроет сайт.</div>`}};
+const msg=(t,c)=>{const e=$("#msg");if(e){e.textContent=t;e.className="msg "+(c||"")}};
+function draw(){const h=location.hash.slice(1),k=pages[h]?h:"schedule",keep=window.scrollY;
+$("#app").innerHTML=pages[k]();
+const links=Object.keys(pages).map(p=>`<a href="#${p}" class="${p==k?"on":""}">${I[p]}${NAME[p]}</a>`).join("");$("#tabs").innerHTML=links;$("#side").innerHTML=links;scrollTo(0,keep)}
+async function api(body){const r=await fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r}
+document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.c){cls=d.c;try{localStorage.setItem("cls",cls)}catch(x){}if(auth)keepEdits();draw()}
+if(d.d){if(auth)keepEdits();day=d.d;draw()}
+if(t.id=="login"){const p=$("#pw").value;msg("Проверяем…");try{const r=await api({password:p,check:1});if(r.ok){pass=p;auth=true;draw()}else msg(r.status==401?"Неверный пароль":"Сервер недоступен. Проверьте подключение хранилища.","bad")}catch(x){msg("Нет связи с сервером","bad")}}
+if(t.id=="save"){keepEdits();t.disabled=true;msg("Сохраняем…");try{const r=await api({password:pass,data:D});msg(r.ok?"Сохранено. Все увидят изменения.":"Не удалось сохранить. Проверьте подключение хранилища.",r.ok?"ok":"bad")}catch(x){msg("Нет связи с сервером","bad")}t.disabled=false}});
+function keepEdits(){if(!$("#les"))return;D.days[day]=D.days[day]||{};D.days[day][cls]=$("#les").value.split("\n").map(x=>x.trim()).filter(Boolean).join(";");D.start=$("#st").value||D.start;D.contacts=$("#con").value.split("\n").filter(x=>x.trim()).map(x=>{const a=x.split("|").map(y=>y.trim());return[a[0]||"",a[1]||"",a[2]||""]})}
+addEventListener("hashchange",()=>{draw();scrollTo(0,0)});draw();
+fetch("/api/data",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(v&&v.days&&!auth){D=v;draw()}}).catch(()=>{});
+</script></body></html>
